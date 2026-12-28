@@ -13,6 +13,8 @@ PHP                                                                        NEWS
   . Fixed ZTS build on OpenBSD. (Ostap Brehin)
   . Fixed bug GH-25688 (C++ sources of intl and pdo_firebird are built without
     optimization when CXXFLAGS isn't set). (Artem Ukrainskiy)
+  . Fixed bug GH-26574 (Use-after-free when __toString() of a property name
+    releases the object). (Ahmed Karam Abdel-Fadil Al-Mansouri)
 
 - Curl:
   . Fixed curl_setopt() ignoring errors while building multipart POST fields.
