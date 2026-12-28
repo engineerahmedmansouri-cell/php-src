@@ -3528,6 +3528,13 @@ static zend_always_inline void zend_fetch_property_address(zval *result, zval *c
 		ZEND_ASSERT(cache_slot);
 	}
 
+	if (prop_op_type != IS_CONST) {
+		/* Converting the name may run user code (__toString), which can release
+		 * the object the container refers to. Convert it before the container is
+		 * read, so that the checks below see the container as it is afterwards. */
+		name = zval_get_tmp_string(prop_ptr, &tmp_name);
+	}
+
 	if (container_op_type != IS_UNUSED && UNEXPECTED(Z_TYPE_P(container) != IS_OBJECT)) {
 		do {
 			if (Z_ISREF_P(container) && Z_TYPE_P(Z_REFVAL_P(container)) == IS_OBJECT) {
@@ -3544,11 +3551,13 @@ static zend_always_inline void zend_fetch_property_address(zval *result, zval *c
 			/* this should modify object only if it's empty */
 			if (type == BP_VAR_UNSET) {
 				ZVAL_NULL(result);
+				zend_tmp_string_release(tmp_name);
 				return;
 			}
 
 			zend_throw_non_object_error(container, prop_ptr OPLINE_CC EXECUTE_DATA_CC);
 			ZVAL_ERROR(result);
+			zend_tmp_string_release(tmp_name);
 			return;
 		} while (0);
 	}
@@ -3618,8 +3627,6 @@ static zend_always_inline void zend_fetch_property_address(zval *result, zval *c
 
 	if (prop_op_type == IS_CONST) {
 		name = Z_STR_P(prop_ptr);
-	} else {
-		name = zval_get_tmp_string(prop_ptr, &tmp_name);
 	}
 	ptr = zobj->handlers->get_property_ptr_ptr(zobj, name, type, cache_slot);
 	if (NULL == ptr) {
